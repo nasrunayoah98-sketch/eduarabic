@@ -3,6 +3,69 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>EduArabic Game & Scoreboard</title>
+
+/* EDUARABIC KIDS MULTILINGUAL SIDEBAR */
+
+.student-nav-item {
+    display: flex !important;
+    align-items: center;
+    gap: 12px;
+    min-height: 76px;
+    padding: 12px 14px !important;
+    border-radius: 15px !important;
+    margin-bottom: 9px;
+    text-align: left;
+    transition: all 0.25s ease;
+}
+
+.student-nav-item:hover {
+    background: rgba(255,255,255,0.13) !important;
+    transform: translateX(3px);
+}
+
+.student-nav-item.active {
+    background: #315B7A !important;
+    border-left: 4px solid #F3C64E;
+}
+
+.student-nav-icon {
+    font-size: 23px;
+    min-width: 30px;
+    text-align: center;
+}
+
+.student-nav-labels {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    flex: 1;
+}
+
+.student-nav-ar {
+    font-size: 17px;
+    font-weight: 900;
+    color: #FFFFFF;
+    direction: rtl;
+    text-align: left;
+}
+
+.student-nav-en {
+    font-size: 14px;
+    font-weight: 850;
+    color: #FFFFFF;
+}
+
+.student-nav-ms {
+    font-size: 11px;
+    font-weight: 600;
+    color: #D5E4F0;
+}
+
+.student-nav-logout {
+    margin-top: 12px;
+    font-size: 12px !important;
+}
+
 <style>
 
 /* ===== EDUARABIC MODERN EDTECH THEME ===== */
@@ -336,7 +399,61 @@ async function logout() {
 
     showLogin();
 }
-function buildNav(){let items=current.role==='teacher'?[['dashboard','▦','Dashboard'],['leaderboard','🏆','Scoreboard'],['students','♙','Manage Students'],['games','🎮','Arabic Games'],['integrations','↗','Integrations']]:[['dashboard','▦','My Dashboard'],['leaderboard','🏆','Scoreboard'],['games','🎮','Play Games'],['integrations','↗','Learning Links']];document.getElementById('nav').innerHTML=items.map(([id,ic,label])=>`<button class="${activeView===id?'active':''}" onclick="go('${id}')">${ic} &nbsp; ${label}</button>`).join('')+`<button onclick="logout()">⇥ &nbsp; Log out</button>`;}
+
+function buildNav() {
+
+    // Teacher navigation remains unchanged
+    if (current.role === 'teacher') {
+        const items = [
+            ['dashboard', '▦', 'Dashboard'],
+            ['leaderboard', '🏆', 'Scoreboard'],
+            ['students', '♙', 'Manage Students'],
+            ['games', '🎮', 'Arabic Games'],
+            ['integrations', '↗', 'Integrations']
+        ];
+
+        document.getElementById('nav').innerHTML =
+            items.map(([id, icon, label]) =>
+                `<button class="${activeView === id ? 'active' : ''}"
+                    onclick="go('${id}')">
+                    ${icon} &nbsp; ${label}
+                </button>`
+            ).join('') +
+            `<button onclick="logout()">⇥ &nbsp; Log out</button>`;
+
+        return;
+    }
+
+    // Student navigation: Arabic, English, Malay
+    const items = [
+        ['dashboard', '🏠', 'لوحة التحكم', 'My Dashboard', 'Papan Pemuka'],
+        ['leaderboard', '🏆', 'لوحة المتصدرين', 'Scoreboard', 'Papan Markah'],
+        ['games', '🎮', 'العب وتعلّم', 'Play Games', 'Main Permainan'],
+        ['notes', '📚', 'ملاحظاتي', 'Notes', 'Nota'],
+        ['integrations', '🌐', 'روابط التعلّم', 'Learning Links', 'Pautan Pembelajaran']
+    ];
+
+    document.getElementById('nav').innerHTML =
+        items.map(([id, icon, ar, en, ms]) => `
+            <button class="student-nav-item ${activeView === id ? 'active' : ''}"
+                onclick="go('${id}')">
+
+                <span class="student-nav-icon">${icon}</span>
+
+                <span class="student-nav-labels">
+                    <span class="student-nav-ar" lang="ar" dir="rtl">${ar}</span>
+                    <span class="student-nav-en">${en}</span>
+                    <span class="student-nav-ms">${ms}</span>
+                </span>
+
+            </button>
+        `).join('') +
+
+        `<button class="student-nav-logout" onclick="logout()">
+            ⇥ &nbsp; تسجيل الخروج · Log out · Log Keluar
+        </button>`;
+}
+
 function go(v){activeView=v;buildNav();render();}
 
 let leaderboardStudents = [];
@@ -410,7 +527,69 @@ function leaderboard(limit = 8) {
 
 function gameCards(){return `<div class="games"><div class="game-card"><div class="game-icon">🧩</div><h3>المُفْرَدَاتُ وَالتَّرَاكِيبُ</h3><p>300 vocabulary questions from the complete Arabic question bank.</p><label class="field"><span>Difficulty</span><select id="level-vocab"><option>All</option><option>Easy</option><option>Medium</option><option>Hard</option></select></label><button class="btn btn-primary" onclick="startGame('vocab',document.getElementById('level-vocab').value)">Play now →</button></div><div class="game-card"><div class="game-icon">👤</div><h3>Pronoun Quest</h3><p>Practise independent and attached Arabic pronouns.</p><label class="field"><span>Difficulty</span><select id="level-pronoun"><option>All</option><option>Easy</option><option>Medium</option><option>Hard</option></select></label><button class="btn btn-primary" onclick="startGame('pronoun',document.getElementById('level-pronoun').value)">Play now →</button></div><div class="game-card"><div class="game-icon">⚡</div><h3>Grammar Challenge</h3><p>Questions across the other eight grammar topics.</p><label class="field"><span>Difficulty</span><select id="level-verb"><option>All</option><option>Easy</option><option>Medium</option><option>Hard</option></select></label><button class="btn btn-primary" onclick="startGame('verb',document.getElementById('level-verb').value)">Play now →</button></div></div>`;}
 function links(){return `<div class="quick-links"><a href="https://kahoot.com/" target="_blank" rel="noopener">🎯 &nbsp; Open Kahoot! <span style="margin-left:auto">↗</span></a><a href="https://sheets.google.com/" target="_blank" rel="noopener">📊 &nbsp; Google Sheets <span style="margin-left:auto">↗</span></a><a href="https://quizizz.com/" target="_blank" rel="noopener">📝 &nbsp; Quizizz <span style="margin-left:auto">↗</span></a><a href="https://wordwall.net/" target="_blank" rel="noopener">🎲 &nbsp; Wordwall <span style="margin-left:auto">↗</span></a></div>`;}
-function render(){if(!current)return;let v=document.getElementById('view');if(activeView==='dashboard')v.innerHTML=current.role==='teacher'?teacherDashboard():studentDashboard();else if(activeView==='leaderboard')v.innerHTML=leaderboardView();else if(activeView==='games')v.innerHTML=gamesView();else if(activeView==='students')v.innerHTML=studentsView();else if(activeView==='integrations')v.innerHTML=integrationView();}
+
+function render() {
+    if (!current) return;
+
+    let v = document.getElementById('view');
+
+    if (activeView === 'dashboard') {
+        v.innerHTML = current.role === 'teacher'
+            ? teacherDashboard()
+            : studentDashboard();
+    }
+    else if (activeView === 'leaderboard') {
+        v.innerHTML = leaderboardView();
+    }
+    else if (activeView === 'games') {
+        v.innerHTML = gamesView();
+    }
+    else if (activeView === 'students') {
+        v.innerHTML = studentsView();
+    }
+    else if (activeView === 'integrations') {
+        v.innerHTML = integrationView();
+    }
+    else if (activeView === 'notes' && current.role === 'student') {
+        v.innerHTML = notesView();
+    }
+}
+
+function notesView() {
+    return `
+        <div class="welcome">
+            <div>
+                <h1>ملاحظاتي 📚</h1>
+                <p>My Notes · Nota Saya</p>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2>📖 دفتر التعلّم</h2>
+            <h3>My Learning Notebook</h3>
+            <p>Nota Pembelajaran Saya</p>
+
+            <p class="sub">
+                هَيَّا نَتَعَلَّمُ اللُّغَةَ الْعَرَبِيَّةَ!
+            </p>
+
+            <p>
+                Let's learn Arabic together!
+            </p>
+
+            <p>
+                Mari belajar Bahasa Arab bersama-sama!
+            </p>
+
+            <div class="notice">
+                Your Arabic learning notes will be available here.
+                <br>
+                Nota pembelajaran Bahasa Arab akan dipaparkan di sini.
+            </div>
+        </div>
+    `;
+}
+
 function studentDashboard(){let r=rank(current.score),n=nextRank(current.score),pct=r[0]==='KING'?100:Math.min(100,current.score/n.next*100);return `<div class="welcome"><div><h1>${greeting()}, ${esc(current.name.split(' ')[0])}! 👋</h1><p>Ready to make progress in Arabic today?</p></div><span class="pill">✦ LEARNING ARENA</span></div><div class="stats">${stat('TOTAL POINTS',current.score.toLocaleString(),'✦ Your learning score')}${stat('GAMES PLAYED',current.games,'↗ Keep practising')}${stat('CURRENT LEVEL',r[0],r[2]+' Achievement rank')}${stat('CLASS POSITION','#'+(students().findIndex(s=>s.id===current.id)+1),'🏆 Live ranking')}</div><div class="grid-two"><div><div class="panel level-card"><span class="rank">${r[2]} ${r[0]} LEVEL</span><h2>${r[0]==='KING'?'You rule the arena!':'Keep climbing!'}</h2><p>${n.label}. Every correct answer earns you points.</p><div class="progress"><span style="width:${pct}%"></span></div><div class="level-meta"><span>${current.score} points</span><span>${n.next} points</span></div></div><div class="panel"><div class="panel-head"><h3>🎮 Choose a game</h3><small>Earn up to 50 points per round</small></div>${gameCards()}</div></div><div><div class="panel"><div class="panel-head"><h3>🏆 Top learners</h3><button class="btn btn-light btn-small" onclick="go('leaderboard')">View all</button></div>${leaderboard(5)}</div><div class="panel"><div class="panel-head"><h3>🔗 Learning tools</h3></div>${links()}</div></div></div>`;}
 function teacherDashboard(){let ss=students(),avg=Math.round(ss.reduce((a,s)=>a+s.score,0)/(ss.length||1)),king=ss.filter(s=>rank(s.score)[0]==='KING').length;return `<div class="welcome"><div><h1>Teacher Dashboard 👋</h1><p>Monitor progress, manage learners and launch Arabic challenges.</p></div><span class="pill">ADMIN CONTROL CENTRE</span></div><div class="stats">${stat('REGISTERED STUDENTS',ss.length,'● Supabase student profiles')}${stat('AVERAGE SCORE',avg.toLocaleString(),'↗ Across all learners')}${stat('GAMES COMPLETED',ss.reduce((a,s)=>a+s.games,0),'✦ Total plays')}${stat('KING ACHIEVERS',king,'♛ Highest level')}</div><div class="grid-two"><div><div class="panel"><div class="panel-head"><h3>🏆 Live scoreboard</h3><button class="btn btn-light btn-small" onclick="go('leaderboard')">Full scoreboard</button></div>${leaderboard(7)}</div><div class="panel"><div class="panel-head"><h3>🎮 Learning games</h3><small>Built-in activities</small></div>${gameCards()}</div></div><div><div class="panel"><div class="panel-head"><h3>⚡ Quick actions</h3></div><button class="btn btn-primary" style="width:100%;margin-bottom:9px" onclick="go('students')">♙ View / refresh students</button><button class="btn btn-light" style="width:100%;margin-bottom:9px" onclick="exportCSV()">↓ Export scoreboard CSV</button><button class="btn btn-light" style="width:100%" onclick="go('integrations')">↗ External integrations</button></div><div class="panel"><h3 style="margin-bottom:14px">🎖 Achievement levels</h3>${[['BRONZE','0–249','level-bronze'],['SILVER','250–599','level-silver'],['GOLD','600–999','level-gold'],['PLATINUM','1,000–1,499','level-platinum'],['KING','1,500+','level-king']].map(x=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)"><span class="level-tag ${x[2]}">${x[0]}</span><small style="color:var(--muted)">${x[1]} points</small></div>`).join('')}</div></div></div>`;}
 function leaderboardView(){return `<div class="welcome"><div><h1>🏆 Student Scoreboard</h1><p>Live ranking based on points earned in EduArabic games.</p></div><button class="btn btn-primary" onclick="exportCSV()">↓ Export CSV</button></div><div class="panel"><div class="panel-head"><h3>Top 150 learners</h3><small>${students().length} registered students</small></div>${leaderboard(150)}</div>`;}
