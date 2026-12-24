@@ -296,10 +296,26 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
 
 errorBox.textContent = '';
 
-const rosterResult = await loadStudents(user.role);
-if (rosterResult.error && user.role === 'teacher') { errorBox.textContent = 'Signed in, but the student directory could not load. Check profiles SELECT access / RLS.'; }
+
+if (user.role === 'teacher') {
+    const rosterResult = await loadStudents(user.role);
+
+    if (rosterResult.error) {
+        errorBox.textContent =
+            'Signed in, but the student directory could not load. Check teacher permissions.';
+    }
+} else {
+    const leaderboardLoaded = await loadLeaderboard();
+
+    if (!leaderboardLoaded) {
+        errorBox.textContent =
+            'Login successful, but scoreboard could not load. Please refresh.';
+    }
+}
+
 await loadAudioSettings();
 login(user);
+
 });
 
 function login(u){current=u;document.getElementById('loginScreen').classList.add('hide');document.getElementById('registerScreen').classList.add('hide');document.getElementById('appScreen').classList.remove('hide');document.getElementById('topLogin').style.display='block';document.getElementById('sideName').textContent=u.name;document.getElementById('sideRole').textContent=u.role==='teacher'?'TEACHER · ADMIN':'STUDENT ACCOUNT';document.getElementById('avatar').textContent=u.role==='teacher'?'T':u.name.charAt(0).toUpperCase();buildNav();render();}
@@ -322,12 +338,76 @@ async function logout() {
 }
 function buildNav(){let items=current.role==='teacher'?[['dashboard','▦','Dashboard'],['leaderboard','🏆','Scoreboard'],['students','♙','Manage Students'],['games','🎮','Arabic Games'],['integrations','↗','Integrations']]:[['dashboard','▦','My Dashboard'],['leaderboard','🏆','Scoreboard'],['games','🎮','Play Games'],['integrations','↗','Learning Links']];document.getElementById('nav').innerHTML=items.map(([id,ic,label])=>`<button class="${activeView===id?'active':''}" onclick="go('${id}')">${ic} &nbsp; ${label}</button>`).join('')+`<button onclick="logout()">⇥ &nbsp; Log out</button>`;}
 function go(v){activeView=v;buildNav();render();}
-function students(){return cloudStudents.slice().sort((a,b)=>b.score-a.score);}
+
+let leaderboardStudents = [];
+
+async function loadLeaderboard() {
+    const { data, error } = await supabaseClient.rpc('student_leaderboard');
+
+    if (error) {
+        console.error('Leaderboard loading failed:', error);
+        return false;
+    }
+
+    leaderboardStudents = (data || []).map(p => ({
+        id: p.id || '',
+        name: p.full_name || 'Unnamed student',
+        studentCode: p.student_code || '',
+        score: Number(p.total_points) || 0,
+        games: Number(p.games_played) || 0,
+        active: true
+    }));
+
+    return true;
+}
+
+function students() {
+    const source = current?.role === 'teacher'
+        ? cloudStudents
+        : leaderboardStudents;
+
+    return source.slice().sort((a, b) => b.score - a.score);
+}
+
 function rank(score){if(score>=1500)return ['KING','level-king','♛'];if(score>=1000)return ['PLATINUM','level-platinum','✦'];if(score>=600)return ['GOLD','level-gold','🥇'];if(score>=250)return ['SILVER','level-silver','🥈'];return ['BRONZE','level-bronze','🥉'];}
 function nextRank(score){let r=rank(score)[0];let thresholds={BRONZE:250,SILVER:600,GOLD:1000,PLATINUM:1500,KING:1500};return r==='KING'?{next:1500,left:0,label:'Maximum rank achieved'}:{next:thresholds[r],left:thresholds[r]-score,label:`${thresholds[r]-score} points to ${({BRONZE:'SILVER',SILVER:'GOLD',GOLD:'PLATINUM',PLATINUM:'KING'})[r]}`};}
 function greeting(){return new Date().getHours()<12?'Good morning':new Date().getHours()<18?'Good afternoon':'Good evening';}
 function stat(label,value,sub){return `<div class="stat-card"><small>${label}</small><strong>${value}</strong><em>${sub}</em></div>`;}
-function leaderboard(limit=8){return `<div class="table-wrap"><table><thead><tr><th>Rank</th><th>Student</th><th>Points</th><th>Games</th><th>Level</th></tr></thead><tbody>${students().slice(0,limit).map((s,i)=>`<tr><td><span class="rank-no">${i<3?['🥇','🥈','🥉'][i]:i+1}</span></td><td><b>${esc(s.name)}</b><br><small style="color:var(--muted)">${esc(s.studentCode||'')}</small></td><td><b>${s.score.toLocaleString()}</b></td><td>${s.games}</td><td><span class="level-tag ${rank(s.score)[1]}">${rank(s.score)[0]}</span></td></tr>`).join('')}</tbody></table></div>`;}
+
+function leaderboard(limit = 8) {
+    const rows = current?.role === 'teacher'
+        ? students()
+        : leaderboardStudents;
+
+    const sorted = [...rows].sort((a, b) => b.score - a.score);
+
+    return `<div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Rank</th>
+                    <th>Student</th>
+                    <th>Points</th>
+                    <th>Games</th>
+                    <th>Level</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${sorted.slice(0, limit).map((s, i) => `
+                    <tr>
+                        <td><span class="rank-no">${i < 3 ? ['🥇','🥈','🥉'][i] : i + 1}</span></td>
+                        <td><b>${esc(s.name)}</b><br>
+                        <small style="color:var(--muted)">${esc(s.studentCode || '')}</small></td>
+                        <td><b>${s.score.toLocaleString()}</b></td>
+                        <td>${s.games}</td>
+                        <td><span class="level-tag ${rank(s.score)[1]}">${rank(s.score)[0]}</span></td>
+                    </tr>
+                `).join('')}
+            </tbody>
+        </table>
+    </div>`;
+}
+
 function gameCards(){return `<div class="games"><div class="game-card"><div class="game-icon">🧩</div><h3>المُفْرَدَاتُ وَالتَّرَاكِيبُ</h3><p>300 vocabulary questions from the complete Arabic question bank.</p><label class="field"><span>Difficulty</span><select id="level-vocab"><option>All</option><option>Easy</option><option>Medium</option><option>Hard</option></select></label><button class="btn btn-primary" onclick="startGame('vocab',document.getElementById('level-vocab').value)">Play now →</button></div><div class="game-card"><div class="game-icon">👤</div><h3>Pronoun Quest</h3><p>Practise independent and attached Arabic pronouns.</p><label class="field"><span>Difficulty</span><select id="level-pronoun"><option>All</option><option>Easy</option><option>Medium</option><option>Hard</option></select></label><button class="btn btn-primary" onclick="startGame('pronoun',document.getElementById('level-pronoun').value)">Play now →</button></div><div class="game-card"><div class="game-icon">⚡</div><h3>Grammar Challenge</h3><p>Questions across the other eight grammar topics.</p><label class="field"><span>Difficulty</span><select id="level-verb"><option>All</option><option>Easy</option><option>Medium</option><option>Hard</option></select></label><button class="btn btn-primary" onclick="startGame('verb',document.getElementById('level-verb').value)">Play now →</button></div></div>`;}
 function links(){return `<div class="quick-links"><a href="https://kahoot.com/" target="_blank" rel="noopener">🎯 &nbsp; Open Kahoot! <span style="margin-left:auto">↗</span></a><a href="https://sheets.google.com/" target="_blank" rel="noopener">📊 &nbsp; Google Sheets <span style="margin-left:auto">↗</span></a><a href="https://quizizz.com/" target="_blank" rel="noopener">📝 &nbsp; Quizizz <span style="margin-left:auto">↗</span></a><a href="https://wordwall.net/" target="_blank" rel="noopener">🎲 &nbsp; Wordwall <span style="margin-left:auto">↗</span></a></div>`;}
 function render(){if(!current)return;let v=document.getElementById('view');if(activeView==='dashboard')v.innerHTML=current.role==='teacher'?teacherDashboard():studentDashboard();else if(activeView==='leaderboard')v.innerHTML=leaderboardView();else if(activeView==='games')v.innerHTML=gamesView();else if(activeView==='students')v.innerHTML=studentsView();else if(activeView==='integrations')v.innerHTML=integrationView();}
@@ -984,6 +1064,7 @@ async function finishGame() {
 function exportCSV(){let rows=[['Student Code','Name','Points','Games Played','Level'],...students().map(s=>[s.studentCode||'',s.name,s.score,s.games,rank(s.score)[0]])];let csv=rows.map(r=>r.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\n');let blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='EduArabic_Scoreboard.csv';a.click();URL.revokeObjectURL(url);toast('Scoreboard CSV exported.');}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function toast(msg){let t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2800);}
+
 // RESTORE SUPABASE LOGIN SESSION
 async function restoreSupabaseSession() {
     const { data, error } = await supabaseClient.auth.getSession();
@@ -1020,10 +1101,19 @@ async function restoreSupabaseSession() {
         studentCode: profile.student_code
     };
 
-    await loadStudents(user.role);
+    if (user.role === 'teacher') {
+        await loadStudents(user.role);
+    } else {
+        const loaded = await loadLeaderboard();
+
+        if (!loaded) {
+            console.error('Student scoreboard failed to load.');
+        }
+    }
+
     login(user);
 }
-// Student registration using Supabase
+
 document.getElementById('registerForm').addEventListener('submit', async (e) => {
     e.preventDefault();
 
